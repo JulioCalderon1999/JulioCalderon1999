@@ -157,7 +157,7 @@ const lsSet=(k,v)=>{try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}}
 const queues={};
 function ref(k){return db.collection("data/users/"+me).doc(k)}
 async function load(k){
-  if(store==="db"){try{const s=await ref(k).get();return s.exists?s.data():null}catch(e){return lsGet(k)}}
+  if(store==="db"){try{const s=await ref(k).get();return s.exists?JSON.parse(JSON.stringify(s.data())):null}catch(e){return lsGet(k)}}
   return lsGet(k);
 }
 function save(k,v){
