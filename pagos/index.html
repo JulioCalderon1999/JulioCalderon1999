@@ -74,6 +74,9 @@ textarea{font:16px/1.4 ui-monospace,monospace;width:100%;min-height:90px;border-
 .remlist{display:grid;gap:6px}
 .remrow{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}.remrow>span{flex:1}.remrow .calbtn{flex:none}
 .calbtn{display:inline-flex;align-items:center;min-height:40px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--teal);color:var(--teal);font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap}
+details summary{cursor:pointer;font-weight:700;font-size:14px;min-height:40px;display:flex;align-items:center}
+details .remlist{margin-top:8px}
+#calStatus.on{color:var(--teal);font-weight:700}#calStatus.err{color:var(--claret);font-weight:700}
 .okmsg{font-size:14px;font-weight:700;color:var(--teal)}
 .sum{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center;background:var(--card);border-radius:18px;padding:18px 20px;margin-bottom:22px}
 .ring{width:108px;height:108px;position:relative}
@@ -212,8 +215,13 @@ input,select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;bo
     <h4>Avisos</h4>
     <p>La app te avisa arriba de la lista cuando un pago está por vencer.</p>
     <label>Avisarme con anticipación de<select id="avisoDias"><option value="1">1 día</option><option value="2">2 días</option><option value="3">3 días</option><option value="5">5 días</option><option value="7">7 días</option></select></label>
-    <p>Para que te llegue una notificación al teléfono aunque no abras la app, agrega cada pago a Google Calendar. Se crea un recordatorio que se repite cada mes en su día de pago.</p>
-    <div class="remlist" id="remList"></div>
+    <h4>Google Calendar</h4>
+    <p id="calStatus">Conecta tu Google Calendar para que te llegue una notificación al teléfono aunque no abras la app. La app crea un recordatorio mensual por cada pago que se repite y lo mantiene al día cuando cambias tus pagos.</p>
+    <button type="button" class="btn" id="calOn">Conectar con Google Calendar</button>
+    <button type="button" class="btn ghost" id="calSync" hidden>Sincronizar ahora</button>
+    <button type="button" class="tlink" id="calOff" hidden>Desconectar y borrar los recordatorios</button>
+    <div class="confirm2" id="calOff2" hidden><p>Se borrarán de tu Google Calendar los recordatorios que creó esta app. Tus pagos no se borran.</p><button type="button" class="btn red" id="calOffYes">Sí, desconectar</button><button type="button" class="btn ghost" id="calOffNo">Cancelar</button></div>
+    <details id="calManual"><summary>Agregar recordatorios uno por uno</summary><div class="remlist" id="remList"></div></details>
   </div>
   <div class="box">
     <h4>Categorías</h4>
@@ -277,6 +285,7 @@ async function load(k){
 const known=new Set();
 function save(k,v){
   lsSet(k,v);
+  if(k==="plantilla"&&!calSaving&&v&&v.gcalOn)calSoon();
   if(k[0]==="m"&&!known.has(k)){known.add(k);const ik=[...known].map(x=>x.slice(1));save("indice",{keys:ik})}
   if(store!=="db")return;
   const body=JSON.parse(JSON.stringify(v));
@@ -440,6 +449,88 @@ function paintGcal(){
 }
 ["fn","fd","fa"].forEach(id=>$(id).addEventListener("input",paintGcal));
 document.querySelectorAll("input[name=tp]").forEach(x=>x.addEventListener("change",paintGcal));
+/* ---------- Google Calendar (conector) ---------- */
+const CAL="Google Calendar";
+let mcpNs=null,calBusy=false,calAgain=false,calSaving=false,calTimer=null,calErr=null;
+const calSig=t=>JSON.stringify([t.name,+t.day,+t.amount||0,t.type,aviso()]);
+function calPersist(){calSaving=true;save("plantilla",plantilla);calSaving=false}
+function calSoon(){clearTimeout(calTimer);calTimer=setTimeout(()=>syncCal(),1200)}
+function calNext(day){
+  let y=now.getFullYear(),m=now.getMonth();
+  if(Math.min(day,daysIn(y,m))<now.getDate()){m++;if(m>11){m=0;y++}}
+  const s=new Date(y,m,day>28?daysIn(y,m):day),e=new Date(s.getFullYear(),s.getMonth(),s.getDate()+1);
+  const f=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+"T00:00:00";
+  return[f(s),f(e)];
+}
+async function calCreate(t){
+  const N=aviso(),[st,en]=calNext(+t.day);
+  const rem=[{method:"popup",minutes:N*1440-540}];if(N>1)rem.push({method:"popup",minutes:900});
+  const res=await mcpNs.callTool(CAL,"create_event",{
+    summary:"Pagar: "+t.name,startTime:st,endTime:en,allDay:true,
+    recurrenceData:[+t.day>28?"RRULE:FREQ=MONTHLY;BYMONTHDAY=-1":"RRULE:FREQ=MONTHLY;BYMONTHDAY="+(+t.day)],
+    overrideReminders:rem,availability:"AVAILABILITY_FREE",notificationLevel:"NONE",
+    description:"Monto"+(t.type==="variable"?" aproximado":"")+": "+money(t.amount)+(+t.day>28?" (se agenda el último día del mes)":"")+"\nCreado por la app Pagos. Para cambiarlo, edita el pago en la app."});
+  const p=res&&res.payload,id=p&&typeof p==="object"&&typeof p.id==="string"?p.id:null;
+  if(!id)throw{code:"no_id",message:"Google Calendar no devolvió el evento."};
+  return id;
+}
+async function calDelete(ev){
+  try{await mcpNs.callTool(CAL,"delete_event",{eventId:ev,notificationLevel:"NONE"})}
+  catch(e){if(!(e&&e.code==="tool_error"))throw e}
+}
+function calMsg(e){
+  const c=e&&e.code;
+  if(c==="server_not_connected"||c==="server_not_found")return"Google Calendar no está conectado. Conéctalo en claude.ai → Configuración → Conectores y vuelve a intentar.";
+  if(c==="needs_reauth")return"Tu conexión con Google Calendar venció. Vuelve a conectarlo en claude.ai → Configuración → Conectores.";
+  if(c==="not_in_manifest"||c==="approval_required"||c==="consent_required")return"La app necesita tu permiso para usar Google Calendar. Toca “Sincronizar ahora” y elige Permitir.";
+  if(c==="blocked_by_policy")return"Tu organización no permite que la app use Google Calendar.";
+  if(c==="selection_required")return"Tienes más de un Google Calendar conectado. Elige uno cuando Claude te lo pregunte.";
+  if(c==="server_unavailable"||c==="upstream_error"||c==="rate_limited")return"Google Calendar no respondió. Toca “Sincronizar ahora” en un momento. Revisa que no haya recordatorios repetidos.";
+  if(c==="not_granted"||c==="capability_disabled"||c==="capability_removed")return"Aquí no se puede usar Google Calendar. Abre la app desde Claude.";
+  return"No se pudo sincronizar con Google Calendar"+(e&&e.message?": "+e.message:".");
+}
+async function syncCal(){
+  if(!mcpNs||!plantilla||!plantilla.gcalOn)return;
+  if(calBusy){calAgain=true;return}
+  calBusy=true;calErr=null;paintCal("Sincronizando con Google Calendar…");
+  const map=plantilla.gcal||(plantilla.gcal={});
+  try{
+    const want=new Map(plantilla.items.filter(t=>+t.day>0).map(t=>[t.id,t]));
+    for(const tid of Object.keys(map)){const t=want.get(tid);if(!t||map[tid].sig!==calSig(t)){await calDelete(map[tid].ev);delete map[tid];calPersist()}}
+    for(const[tid,t]of want){if(map[tid])continue;const ev=await calCreate(t);map[tid]={ev,sig:calSig(t)};calPersist()}
+    plantilla.gcalAt=Date.now();calPersist();
+  }catch(e){calErr=e}
+  calBusy=false;paintCal();
+  if(calAgain){calAgain=false;syncCal()}
+}
+async function calDisconnect(){
+  if(!mcpNs)return;calBusy=true;paintCal("Borrando recordatorios de Google Calendar…");
+  const map=plantilla.gcal||{};let err=null;
+  for(const tid of Object.keys(map)){try{await calDelete(map[tid].ev);delete map[tid];calPersist()}catch(e){err=e;break}}
+  calBusy=false;
+  if(err){calErr=err;paintCal();return}
+  plantilla.gcal={};plantilla.gcalOn=false;calPersist();calErr=null;paintCal();
+}
+function paintCal(busy){
+  const on=!!(plantilla&&plantilla.gcalOn),st=$("calStatus");
+  $("calOn").hidden=on||!mcpNs;$("calSync").hidden=!on||!mcpNs;$("calOff").hidden=!on||!mcpNs;
+  $("calOn").disabled=$("calSync").disabled=$("calOff").disabled=!!calBusy;
+  $("calManual").hidden=on&&!!mcpNs;
+  st.className="";
+  if(busy){st.textContent=busy;return}
+  if(!mcpNs){st.textContent="Aquí no se puede conectar Google Calendar (ábrela desde Claude). Puedes agregar los recordatorios uno por uno.";return}
+  if(calErr){st.className="err";st.textContent=calMsg(calErr);return}
+  if(!on){st.textContent="Conecta tu Google Calendar para que te llegue una notificación al teléfono aunque no abras la app. La app crea un recordatorio mensual por cada pago que se repite y lo mantiene al día cuando cambias tus pagos.";return}
+  const n=Object.keys(plantilla.gcal||{}).length,N=aviso();
+  st.className="on";
+  st.textContent=`Conectado. ${n} pago${n===1?"":"s"} con recordatorio en tu Google Calendar. Te avisa ${N===1?"1 día":N+" días"} antes a las 9:00 a. m.${N>1?" y otra vez 1 día antes":""}.`+(plantilla.gcalAt?" Última sincronización: "+new Date(plantilla.gcalAt).toLocaleString("es-GT",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})+".":"");
+}
+$("calOn").onclick=()=>{plantilla.gcalOn=true;calPersist();syncCal()};
+$("calSync").onclick=()=>syncCal();
+$("calOff").onclick=()=>{$("calOff2").hidden=false;$("calOff").hidden=true};
+$("calOffNo").onclick=()=>{$("calOff2").hidden=true;paintCal()};
+$("calOffYes").onclick=()=>{$("calOff2").hidden=true;calDisconnect()};
+
 function renderRemList(){
   const ts=plantilla.items.filter(t=>t.day).sort((a,b)=>a.day-b.day);
   $("remList").innerHTML=ts.length?ts.map(t=>`<div class="remrow"><span>${esc(t.name)} · día ${esc(t.day)}</span><a class="calbtn" target="_blank" rel="noopener" href="${esc(gcalUrl(t.name,t.day,t.amount,t.type==="variable"))}">Agregar a Calendar</a></div>`).join(""):'<p>Cuando tengas pagos que se repiten cada mes con día de pago, aparecerán aquí.</p>';
@@ -624,12 +715,13 @@ $("catAdd").onclick=()=>{
 };
 $("catNew").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("catAdd").click()}});
 function cfgReset(){$("rs2").hidden=true;$("rs1").hidden=false}
-$("cfg").onclick=()=>{cfgReset();renderCatList();renderRemList();$("avisoDias").value=String(aviso());$("xmsg").textContent="";$("dlg3").showModal()};
+$("cfg").onclick=()=>{cfgReset();renderCatList();renderRemList();paintCal();$("calOff2").hidden=true;$("avisoDias").value=String(aviso());$("xmsg").textContent="";$("dlg3").showModal()};
 $("cfgClose").onclick=()=>$("dlg3").close();
 $("rs1").onclick=()=>{$("rs1").hidden=true;$("rs2").hidden=false;$("rsNo").focus()};
 $("rsNo").onclick=cfgReset;
 $("rsYes").onclick=async()=>{
   $("rsYes").disabled=true;$("rsYes").textContent="Borrando…";
+  if(mcpNs&&plantilla.gcalOn)await calDisconnect();
   await Promise.allSettled(Object.values(queues));
   const idx=(await load("indice"))||{keys:[]};
   const keys=new Set(["plantilla","indice",...(idx.keys||[]).map(k=>"m"+k),...Object.keys(months).map(k=>"m"+k)]);
@@ -653,10 +745,12 @@ async function start(){
       const [d,u]=await Promise.all([claude.use("db"),claude.use("user")]);
       const id=u?await u.id():null;
       if(d&&id){db=d;me=id;store="db"}
+      claude.use("mcp").then(m=>{mcpNs=m||null;if($("dlg3").open)paintCal();if(plantilla&&plantilla.gcalOn)syncCal()}).catch(()=>{});
     }
   }catch(e){}
   plantilla=(await load("plantilla"))||{items:[]};
   if(!Array.isArray(plantilla.items))plantilla.items=[];
+  if(mcpNs&&plantilla.gcalOn)syncCal();
   const idx=await load("indice");if(idx&&Array.isArray(idx.keys))idx.keys.forEach(k=>known.add("m"+k));
   setOff(0);
   for(const o of[-1,1]){const d=new Date(base.getFullYear(),base.getMonth()+o,1);await getMonth(keyOf(d.getFullYear(),d.getMonth()))}
