@@ -62,6 +62,8 @@ h1{font-size:clamp(32px,7vw,46px);line-height:1.05;margin:0;font-weight:800;text
 .box{border:1.5px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
 .box h4{margin:0;font-size:16px}.box p{margin:0;font-size:14px;color:var(--mute)}
 textarea{font:16px/1.4 ui-monospace,monospace;width:100%;min-height:90px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:10px}
+.catlist{display:grid;gap:8px}.catrow{display:flex;gap:8px;align-items:center}.catrow input{flex:1}.catrow .btn{flex:none;padding:10px 14px}
+.catrow .rmc{flex:none;min-height:44px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--claret);background:none;color:var(--claret);font-weight:700}
 .okmsg{font-size:14px;font-weight:700;color:var(--teal)}
 .sum{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center;background:var(--card);border-radius:18px;padding:18px 20px;margin-bottom:22px}
 .ring{width:108px;height:108px;position:relative}
@@ -149,7 +151,8 @@ input,select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;bo
     <label>Monto (MXN)<input id="fa" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></label>
     <label>Día de pago<input id="fd" type="number" inputmode="numeric" min="1" max="31" placeholder="1–31"></label>
   </div>
-  <label>Categoría<select id="fc"><option value="casa">Casa y servicios</option><option value="subs">Suscripciones</option><option value="otros">Otros</option></select></label>
+  <label>Categoría<select id="fc"></select></label>
+  <label id="fcNewWrap" hidden>Nombre de la nueva categoría<input id="fcNew" maxlength="40" placeholder="Ej. Auto, Escuela, Tarjetas"></label>
   <div class="seg" role="radiogroup" aria-label="Tipo de pago">
     <label><input type="radio" name="tp" value="fijo" checked><span>Fijo</span></label>
     <label><input type="radio" name="tp" value="variable"><span>Variable</span></label>
@@ -188,6 +191,12 @@ input,select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;bo
 <form id="frm3" method="dialog">
   <h3>Configuración</h3>
   <div class="box">
+    <h4>Categorías</h4>
+    <p>Cambia el nombre de una categoría escribiendo encima, o bórrala. Los pagos de una categoría borrada pasan a “Sin categoría”.</p>
+    <div id="catList" class="catlist"></div>
+    <div class="catrow"><input id="catNew" maxlength="40" placeholder="Nueva categoría" aria-label="Nueva categoría"><button type="button" class="btn ghost" id="catAdd">Agregar</button></div>
+  </div>
+  <div class="box">
     <h4>Pasar mis datos</h4>
     <p>Copia tus pagos aquí y pégalos en la otra versión de la app (por ejemplo, la instalada en tu teléfono).</p>
     <button type="button" class="btn ghost" id="exp">Copiar mis datos</button>
@@ -215,7 +224,9 @@ if(!window.HTMLDialogElement||!HTMLDialogElement.prototype.showModal){
   document.documentElement.classList.add("nodlg");
   document.querySelectorAll("dialog").forEach(d=>{d.showModal=()=>d.setAttribute("open","");d.close=()=>d.removeAttribute("open")});
 }
-const CATS=[["casa","Casa y servicios"],["subs","Suscripciones"],["otros","Otros"]];
+const DEF_CATS=[{id:"casa",name:"Casa y servicios"},{id:"subs",name:"Suscripciones"},{id:"otros",name:"Otros"}];
+const cats=()=>plantilla&&Array.isArray(plantilla.cats)&&plantilla.cats.length?plantilla.cats:DEF_CATS;
+function setCats(list){plantilla.cats=list;save("plantilla",plantilla)}
 const SAMPLE=[["Pago de la casa","casa","fijo",12000,1],["Agua","casa","variable",350,10],["Luz","casa","variable",800,15],["Teléfono e internet","casa","fijo",599,20],["Gas","casa","variable",450,25],["Netflix","subs","fijo",299,5],["Spotify","subs","fijo",129,12],["Gimnasio","otros","fijo",700,1]];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -293,11 +304,13 @@ async function render(){
     return;
   }
   sumRender(items);
-  L.innerHTML=CATS.map(([c,cn])=>{
-    const g=items.filter(i=>i.cat===c).sort((a,b)=>(a.paid-b.paid)||((a.day||99)-(b.day||99)));
+  const cl=cats(),ids=new Set(cl.map(c=>c.id)),groups=cl.map(c=>[c.id,c.name]);
+  if(items.some(i=>!ids.has(i.cat)))groups.push([null,"Sin categoría"]);
+  L.innerHTML=groups.map(([c,cn])=>{
+    const g=items.filter(i=>c===null?!ids.has(i.cat):i.cat===c).sort((a,b)=>(a.paid-b.paid)||((a.day||99)-(b.day||99)));
     if(!g.length)return"";
     const done=g.filter(i=>i.paid).length,tot=g.reduce((s,i)=>s+val(i),0);
-    return`<h2>${cn}<small>${done} de ${g.length} · ${money(tot)}</small></h2><ul>`+g.map(it=>{
+    return`<h2>${esc(cn)}<small>${done} de ${g.length} · ${money(tot)}</small></h2><ul>`+g.map(it=>{
       const st=status(it);
       const amt=it.type==="variable"
         ?`<input type="number" inputmode="decimal" min="0" step="0.01" aria-label="Monto de ${esc(it.name)}" data-amt="${esc(it.id)}" value="${esc(it.paid&&it.paidAmount!=null?it.paidAmount:it.amount||"")}" placeholder="Monto">`
@@ -362,11 +375,18 @@ function loadSample(){
 
 /* ---------- dialog ---------- */
 let editing=null;
+function fillCats(sel){
+  const cl=cats();
+  $("fc").innerHTML=cl.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")+'<option value="__new">+ Nueva categoría…</option>';
+  $("fc").value=cl.some(c=>c.id===sel)?sel:cl[0].id;
+  $("fcNewWrap").hidden=true;$("fcNew").value="";
+}
+$("fc").addEventListener("change",()=>{const n=$("fc").value==="__new";$("fcNewWrap").hidden=!n;if(n)$("fcNew").focus()});
 function openDlg(id){
   editing=id||null;const it=id?find(id):null;
   $("dt").textContent=it?"Editar pago":"Nuevo pago";
   $("fn").value=it?it.name:"";$("fa").value=it?(it.amount||""):"";$("fd").value=it?(it.day||""):"";
-  $("fc").value=it?it.cat:"casa";
+  fillCats(it?it.cat:null);
   document.querySelector(`input[name=tp][value=${it&&it.type==="variable"?"variable":"fijo"}]`).checked=true;
   $("fr").checked=it?!!(it.tid&&plantilla.items.some(t=>t.id===it.tid)):true;
   $("del").hidden=!it;
@@ -377,7 +397,13 @@ $("add").onclick=()=>{if(!months[mk()])return;openDlg()};
 $("frm").addEventListener("submit",e=>{
   e.preventDefault();
   const name=$("fn").value.trim();if(!name)return;
-  const data={name,cat:$("fc").value,type:document.querySelector("input[name=tp]:checked").value,amount:Math.max(0,+$("fa").value||0),day:Math.min(31,Math.max(0,parseInt($("fd").value)||0))||null};
+  let cat=$("fc").value;
+  if(cat==="__new"){
+    const cn=$("fcNew").value.trim();if(!cn){$("fcNew").focus();return}
+    const ex=cats().find(c=>c.name.toLowerCase()===cn.toLowerCase());
+    if(ex)cat=ex.id;else{cat="c"+uid();setCats([...cats(),{id:cat,name:cn}])}
+  }
+  const data={name,cat,type:document.querySelector("input[name=tp]:checked").value,amount:Math.max(0,+$("fa").value||0),day:Math.min(31,Math.max(0,parseInt($("fd").value)||0))||null};
   const rep=$("fr").checked,mo=months[mk()];
   let it=editing?find(editing):null;
   if(it)Object.assign(it,data);else{it={id:uid(),tid:null,...data,paid:false,paidAt:null,paidAmount:null};mo.items.push(it)}
@@ -494,7 +520,7 @@ $("imp").onclick=async()=>{
   let d;try{d=JSON.parse($("impTxt").value.trim())}catch(e){d=null}
   if(!d||d.app!=="pagos"||!d.docs||!d.docs.plantilla){$("xmsg").textContent="Esos datos no son válidos. Copia de nuevo desde la otra app.";return}
   const docs=d.docs;
-  plantilla={items:Array.isArray(docs.plantilla.items)?docs.plantilla.items:[]};save("plantilla",plantilla);
+  plantilla={items:Array.isArray(docs.plantilla.items)?docs.plantilla.items:[],cats:Array.isArray(docs.plantilla.cats)?docs.plantilla.cats:undefined};save("plantilla",plantilla);
   for(const k in months)delete months[k];
   for(const k in docs){if(/^m\d{4}-\d{2}$/.test(k)&&docs[k]&&Array.isArray(docs[k].items)){months[k.slice(1)]=docs[k];save(k,docs[k])}}
   $("impTxt").value="";$("xmsg").textContent="Listo, tus datos se importaron.";
@@ -502,8 +528,29 @@ $("imp").onclick=async()=>{
 };
 
 /* ---------- configuración / borrar todo ---------- */
+function renderCatList(){
+  const cl=cats();
+  $("catList").innerHTML=cl.map(c=>`<div class="catrow"><input data-cid="${esc(c.id)}" value="${esc(c.name)}" maxlength="40" aria-label="Nombre de categoría"><button type="button" class="rmc" data-rc="${esc(c.id)}"${cl.length<2?" disabled":""}>Borrar</button></div>`).join("");
+}
+$("catList").addEventListener("change",e=>{
+  const id=e.target.dataset.cid;if(!id)return;const v=e.target.value.trim();
+  if(!v){renderCatList();return}
+  setCats(cats().map(c=>c.id===id?{...c,name:v}:c));render();$("xmsg").textContent="Categoría renombrada.";
+});
+$("catList").addEventListener("click",e=>{
+  const id=e.target.dataset.rc;if(!id)return;const cl=cats();if(cl.length<2)return;
+  const i=cl.findIndex(c=>c.id===id),old=cl[i];
+  setCats(cl.filter(c=>c.id!==id));renderCatList();render();
+  toast(`Categoría “${old.name}” borrada`,()=>{const n=cats().slice();n.splice(i,0,old);setCats(n);renderCatList();render()});
+});
+$("catAdd").onclick=()=>{
+  const v=$("catNew").value.trim();if(!v)return;
+  if(cats().some(c=>c.name.toLowerCase()===v.toLowerCase())){$("xmsg").textContent="Esa categoría ya existe.";return}
+  setCats([...cats(),{id:"c"+uid(),name:v}]);$("catNew").value="";renderCatList();render();$("xmsg").textContent="Categoría agregada.";
+};
+$("catNew").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("catAdd").click()}});
 function cfgReset(){$("rs2").hidden=true;$("rs1").hidden=false}
-$("cfg").onclick=()=>{cfgReset();$("xmsg").textContent="";$("dlg3").showModal()};
+$("cfg").onclick=()=>{cfgReset();renderCatList();$("xmsg").textContent="";$("dlg3").showModal()};
 $("cfgClose").onclick=()=>$("dlg3").close();
 $("rs1").onclick=()=>{$("rs1").hidden=true;$("rs2").hidden=false;$("rsNo").focus()};
 $("rsNo").onclick=cfgReset;
