@@ -17,15 +17,14 @@
    PICTURE: the month's progress ring + the checklist itself, large, at the top.
    COLOUR and TYPE: pale pink ground, ink, teal for paid, claret for overdue; Libre Franklin.
    LAYOUT: month bar, summary strip, grouped checklist, add button; one column, phone-first. */
-:root{color-scheme:light dark;
---bg:light-dark(#ffe3dc,#1c1512);--card:light-dark(#fff6f3,#271d19);--ink:light-dark(#1a1817,#f6ebe6);
---mute:light-dark(#6b5e59,#b9a8a1);--line:light-dark(#efc9bf,#3b2c26);--teal:light-dark(#0d7680,#3fb3bd);
---claret:light-dark(#990f3d,#ff6f97);--amber:light-dark(#9a5b00,#ffb547)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;--bg:#ffe3dc;--card:#fff6f3;--ink:#1a1817;--mute:#6b5e59;--line:#efc9bf;--teal:#0d7680;--claret:#990f3d;--amber:#9a5b00;--warnbg:#fbe2e8}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1c1512;--card:#271d19;--ink:#f6ebe6;--mute:#b9a8a1;--line:#3b2c26;--teal:#3fb3bd;--claret:#ff6f97;--amber:#ffb547;--warnbg:#3a1620}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--bg:#1c1512;--card:#271d19;--ink:#f6ebe6;--mute:#b9a8a1;--line:#3b2c26;--teal:#3fb3bd;--claret:#ff6f97;--amber:#ffb547;--warnbg:#3a1620}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,-apple-system,sans-serif;overflow-x:hidden;overflow-x:clip;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 .wrap{max-width:720px;margin:0 auto;padding:clamp(16px,4vw,40px) max(4vw,14px) 120px}
-button{font:inherit;color:inherit;cursor:pointer}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-appearance:none;appearance:none}
+input:not([type=checkbox]):not([type=radio]),textarea{-webkit-appearance:none;appearance:none}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 header{display:flex;align-items:center;gap:8px;margin-bottom:18px}
 h1{font-size:clamp(32px,7vw,46px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance;flex:1}
@@ -57,17 +56,17 @@ h1{font-size:clamp(32px,7vw,46px);line-height:1.05;margin:0;font-weight:800;text
 .tab[aria-selected=true]{background:var(--ink);color:var(--bg)}.tab[aria-selected=true] small{color:inherit;opacity:.8}
 .danger-box{border:1.5px solid var(--claret);border-radius:14px;padding:14px;display:grid;gap:10px}
 .danger-box h4{margin:0;color:var(--claret);font-size:16px}.danger-box p{margin:0;font-size:14px;color:var(--mute)}
-.confirm2{background:light-dark(#fbe2e8,#3a1620);border-radius:10px;padding:12px;display:grid;gap:10px}
+.confirm2{background:var(--warnbg);border-radius:10px;padding:12px;display:grid;gap:10px}
 .confirm2 p{color:var(--ink)!important;font-weight:700}
 .btn.red{background:var(--claret);color:#fff}
 .box{border:1.5px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
 .box h4{margin:0;font-size:16px}.box p{margin:0;font-size:14px;color:var(--mute)}
-textarea{font:13px/1.4 ui-monospace,monospace;width:100%;min-height:90px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:10px}
+textarea{font:16px/1.4 ui-monospace,monospace;width:100%;min-height:90px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:10px}
 .okmsg{font-size:14px;font-weight:700;color:var(--teal)}
 .sum{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center;background:var(--card);border-radius:18px;padding:18px 20px;margin-bottom:22px}
 .ring{width:108px;height:108px;position:relative}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:26px;font-weight:800}
+.ring b{position:absolute;top:0;right:0;bottom:0;left:0;display:grid;place-items:center;font-size:26px;font-weight:800}
 .figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
 .figs div span{display:block;font-size:13px;color:var(--mute)}
 .figs div strong{font-size:clamp(18px,4.5vw,22px);font-weight:800;white-space:nowrap}
@@ -96,17 +95,19 @@ li.paid .nm{text-decoration:line-through;text-decoration-thickness:2px;color:var
 .btn{min-height:44px;padding:10px 18px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);font-weight:700}
 .btn.ghost{background:none;color:var(--ink);border:1.5px solid var(--line)}
 .btn.danger{background:none;color:var(--claret);border:1.5px solid var(--claret)}
-.fab{position:fixed;right:max(18px,calc(50vw - 340px));bottom:22px;z-index:5;box-shadow:0 6px 20px #0003;padding:14px 22px;font-size:17px}
+.fab{position:fixed;right:max(18px,calc(50vw - 340px));bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:5;box-shadow:0 6px 20px #0003;padding:14px 22px;font-size:17px}
 .note{font-size:13px;color:var(--mute);margin-top:28px}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:none;gap:12px;align-items:center;z-index:9;width:max-content;max-width:92vw}
 .toast.on{display:flex}.toast button{background:none;border:0;color:var(--bg);font-weight:800;text-decoration:underline;min-height:36px}
-dialog{border:0;border-radius:20px;padding:0;background:var(--card);color:var(--ink);width:min(460px,94vw);max-height:92dvh;overflow:auto}
+dialog{border:0;border-radius:20px;padding:0;background:var(--card);color:var(--ink);width:min(460px,94vw);max-height:92vh;max-height:92dvh;overflow:auto}
 .tools{display:flex;justify-content:flex-end;margin:-8px 0 -12px}
 .tlink{border:0;background:none;color:var(--claret);font-weight:700;min-height:44px;padding:8px 4px}
 .tlink.on{color:var(--teal)}
 .rm{flex:none;min-height:40px;padding:6px 12px;border-radius:999px;border:0;background:var(--claret);color:#fff;font-weight:700;font-size:14px}
 .opts{display:grid;gap:10px}.opts .btn{width:100%}
 dialog::backdrop{background:#0007}
+dialog:not([open]){display:none}
+.nodlg dialog[open]{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:30;box-shadow:0 0 0 100vmax #0007}
 form{padding:22px;display:grid;gap:14px}
 form h3{margin:0;font-size:22px}
 label{display:grid;gap:4px;font-size:14px;font-weight:700}
@@ -210,6 +211,10 @@ input,select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;bo
 
 <script>
 {
+if(!window.HTMLDialogElement||!HTMLDialogElement.prototype.showModal){
+  document.documentElement.classList.add("nodlg");
+  document.querySelectorAll("dialog").forEach(d=>{d.showModal=()=>d.setAttribute("open","");d.close=()=>d.removeAttribute("open")});
+}
 const CATS=[["casa","Casa y servicios"],["subs","Suscripciones"],["otros","Otros"]];
 const SAMPLE=[["Pago de la casa","casa","fijo",12000,1],["Agua","casa","variable",350,10],["Luz","casa","variable",800,15],["Teléfono e internet","casa","fijo",599,20],["Gas","casa","variable",450,25],["Netflix","subs","fijo",299,5],["Spotify","subs","fijo",129,12],["Gimnasio","otros","fijo",700,1]];
 const $=id=>document.getElementById(id);
@@ -483,7 +488,7 @@ $("exp").onclick=async()=>{
   const txt=JSON.stringify({app:"pagos",v:1,docs:await allDocs()});
   $("impTxt").value=txt;
   try{await navigator.clipboard.writeText(txt);$("xmsg").textContent="Copiado. Ahora pégalo en la otra app, en Configuración → Importar."}
-  catch(e){$("impTxt").select();$("xmsg").textContent="Selecciona el texto de arriba y cópialo (mantén presionado → Copiar)."}
+  catch(e){const t=$("impTxt");t.focus();t.select();t.setSelectionRange(0,t.value.length);$("xmsg").textContent="Selecciona el texto de arriba y cópialo (mantén presionado → Copiar)."}
 };
 $("imp").onclick=async()=>{
   let d;try{d=JSON.parse($("impTxt").value.trim())}catch(e){d=null}
