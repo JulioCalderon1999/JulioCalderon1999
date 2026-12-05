@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pagos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffe3dc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1512" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -35,6 +40,10 @@ h1{font-size:clamp(32px,7vw,46px);line-height:1.05;margin:0;font-weight:800;text
 .confirm2{background:light-dark(#fbe2e8,#3a1620);border-radius:10px;padding:12px;display:grid;gap:10px}
 .confirm2 p{color:var(--ink)!important;font-weight:700}
 .btn.red{background:var(--claret);color:#fff}
+.box{border:1.5px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
+.box h4{margin:0;font-size:16px}.box p{margin:0;font-size:14px;color:var(--mute)}
+textarea{font:13px/1.4 ui-monospace,monospace;width:100%;min-height:90px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:10px}
+.okmsg{font-size:14px;font-weight:700;color:var(--teal)}
 .sum{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center;background:var(--card);border-radius:18px;padding:18px 20px;margin-bottom:22px}
 .ring{width:108px;height:108px;position:relative}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
@@ -146,6 +155,14 @@ input,select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;bo
 <dialog id="dlg3">
 <form id="frm3" method="dialog">
   <h3>Configuración</h3>
+  <div class="box">
+    <h4>Pasar mis datos</h4>
+    <p>Copia tus pagos aquí y pégalos en la otra versión de la app (por ejemplo, la instalada en tu teléfono).</p>
+    <button type="button" class="btn ghost" id="exp">Copiar mis datos</button>
+    <textarea id="impTxt" placeholder="Pega aquí los datos copiados" aria-label="Datos para importar"></textarea>
+    <button type="button" class="btn ghost" id="imp">Importar datos pegados</button>
+    <div class="okmsg" id="xmsg" role="status"></div>
+  </div>
   <div class="danger-box">
     <h4>Borrar todo</h4>
     <p>Elimina todos tus pagos, los pagos que se repiten cada mes y lo que marcaste en todos los meses. La app queda vacía como nueva.</p>
@@ -385,9 +402,34 @@ function renderTabs(){
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-o]");if(b)setOff(+b.dataset.o)});
 document.addEventListener("keydown",e=>{if(document.querySelector("dialog[open]")||/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==="ArrowLeft")setOff(off-1);if(e.key==="ArrowRight")setOff(off+1)});
 
+/* ---------- pasar datos ---------- */
+async function allDocs(){
+  await Promise.allSettled(Object.values(queues));
+  const out={plantilla:plantilla};
+  const ks=new Set([...known].map(k=>k.slice(1)),...Object.keys(months));
+  for(const k of ks){const m=months[k]||await load("m"+k);if(m)out["m"+k]=m}
+  return out;
+}
+$("exp").onclick=async()=>{
+  const txt=JSON.stringify({app:"pagos",v:1,docs:await allDocs()});
+  $("impTxt").value=txt;
+  try{await navigator.clipboard.writeText(txt);$("xmsg").textContent="Copiado. Ahora pégalo en la otra app, en Configuración → Importar."}
+  catch(e){$("impTxt").select();$("xmsg").textContent="Selecciona el texto de arriba y cópialo (mantén presionado → Copiar)."}
+};
+$("imp").onclick=async()=>{
+  let d;try{d=JSON.parse($("impTxt").value.trim())}catch(e){d=null}
+  if(!d||d.app!=="pagos"||!d.docs||!d.docs.plantilla){$("xmsg").textContent="Esos datos no son válidos. Copia de nuevo desde la otra app.";return}
+  const docs=d.docs;
+  plantilla={items:Array.isArray(docs.plantilla.items)?docs.plantilla.items:[]};save("plantilla",plantilla);
+  for(const k in months)delete months[k];
+  for(const k in docs){if(/^m\d{4}-\d{2}$/.test(k)&&docs[k]&&Array.isArray(docs[k].items)){months[k.slice(1)]=docs[k];save(k,docs[k])}}
+  $("impTxt").value="";$("xmsg").textContent="Listo, tus datos se importaron.";
+  setOff(0);
+};
+
 /* ---------- configuración / borrar todo ---------- */
 function cfgReset(){$("rs2").hidden=true;$("rs1").hidden=false}
-$("cfg").onclick=()=>{cfgReset();$("dlg3").showModal()};
+$("cfg").onclick=()=>{cfgReset();$("xmsg").textContent="";$("dlg3").showModal()};
 $("cfgClose").onclick=()=>$("dlg3").close();
 $("rs1").onclick=()=>{$("rs1").hidden=true;$("rs2").hidden=false;$("rsNo").focus()};
 $("rsNo").onclick=cfgReset;
@@ -427,6 +469,10 @@ async function start(){
 }
 const guard=setTimeout(()=>{if(!plantilla){plantilla=lsGet("plantilla")||{items:[]};store="local";setOff(0)}},10000);
 start().finally(()=>clearTimeout(guard));
+if(!window.claude&&"serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+}
 }
 </script>
 </body>
