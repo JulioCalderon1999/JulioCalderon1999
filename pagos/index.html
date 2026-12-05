@@ -102,7 +102,13 @@ li.paid .nm{text-decoration:line-through;text-decoration-thickness:2px;color:var
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;display:none;gap:12px;align-items:center;z-index:9;width:max-content;max-width:92vw}
 .toast.on{display:flex}.toast button{background:none;border:0;color:var(--bg);font-weight:800;text-decoration:underline;min-height:36px}
 dialog{border:0;border-radius:20px;padding:0;background:var(--card);color:var(--ink);width:min(460px,94vw);max-height:92vh;max-height:92dvh;overflow:auto}
-.tools{display:flex;justify-content:flex-end;margin:-8px 0 -12px}
+.tools{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:-8px 0 -12px}
+.sortby[hidden]{display:none}
+.sortby{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
+.sortby button{min-height:40px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);background:none;font-weight:700;font-size:14px;color:var(--ink)}
+.sortby button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tools .tlink{margin-left:auto}
+.cattag{font-weight:700}
 .tlink{border:0;background:none;color:var(--claret);font-weight:700;min-height:44px;padding:8px 4px}
 .tlink.on{color:var(--teal)}
 .rm{flex:none;min-height:40px;padding:6px 12px;border-radius:999px;border:0;background:var(--claret);color:#fff;font-weight:700;font-size:14px}
@@ -136,7 +142,7 @@ input,select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;bo
   <nav class="tabs" role="tablist" aria-label="Mes" id="tabs"></nav>
   <div class="away" id="away" hidden><span id="awayTxt"></span><button id="awayBack">Volver a este mes</button></div>
   <section class="sum" id="sum" aria-live="polite"></section>
-  <div class="tools"><button class="tlink" id="delmode" hidden>Eliminar pagos</button></div>
+  <div class="tools"><div class="sortby" id="sortby" role="group" aria-label="Ordenar"><span>Ordenar:</span><button type="button" data-s="fecha">Por fecha</button><button type="button" data-s="cat">Por categoría</button></div><button class="tlink" id="delmode" hidden>Eliminar pagos</button></div>
   <main id="list"><div class="empty"><p>Cargando tus pagos…</p></div></main>
   <p class="note" id="note">Toca el círculo para marcar un pago como hecho. Los pagos “cada mes” se copian solos al llegar un mes nuevo. En “Próximo” puedes marcar lo que pagues por adelantado.</p>
 </div>
@@ -290,7 +296,7 @@ async function render(){
   const mo=await getMonth(k);
   if(k!==mk())return;
   const L=$("list");
-  $("delmode").hidden=!(mo&&mo.items.length);if(!(mo&&mo.items.length))delMode=false;
+  $("delmode").hidden=!(mo&&mo.items.length);$("sortby").hidden=!(mo&&mo.items.length);if(!(mo&&mo.items.length))delMode=false;
   $("delmode").textContent=delMode?"Listo":"Eliminar pagos";$("delmode").classList.toggle("on",delMode);
   if(!mo){
     $("sum").innerHTML='<div class="figs" style="grid-column:1/-1"><div><span>Mes anterior</span><strong>Sin registro</strong></div></div>';
@@ -304,10 +310,13 @@ async function render(){
     return;
   }
   sumRender(items);
-  const cl=cats(),ids=new Set(cl.map(c=>c.id)),groups=cl.map(c=>[c.id,c.name]);
-  if(items.some(i=>!ids.has(i.cat)))groups.push([null,"Sin categoría"]);
+  const cl=cats(),ids=new Set(cl.map(c=>c.id)),byDate=sortMode==="fecha";
+  const cname=id=>(cl.find(c=>c.id===id)||{name:"Sin categoría"}).name;
+  const groups=byDate?[["__all","Por fecha de pago"]]:cl.map(c=>[c.id,c.name]);
+  if(!byDate&&items.some(i=>!ids.has(i.cat)))groups.push([null,"Sin categoría"]);
+  const byDay=(a,b)=>((a.day||99)-(b.day||99))||a.name.localeCompare(b.name,"es");
   L.innerHTML=groups.map(([c,cn])=>{
-    const g=items.filter(i=>c===null?!ids.has(i.cat):i.cat===c).sort((a,b)=>(a.paid-b.paid)||((a.day||99)-(b.day||99)));
+    const g=items.filter(i=>c==="__all"||(c===null?!ids.has(i.cat):i.cat===c)).sort(byDay);
     if(!g.length)return"";
     const done=g.filter(i=>i.paid).length,tot=g.reduce((s,i)=>s+val(i),0);
     return`<h2>${esc(cn)}<small>${done} de ${g.length} · ${money(tot)}</small></h2><ul>`+g.map(it=>{
@@ -317,7 +326,7 @@ async function render(){
         :money(it.amount);
       return`<li class="${it.paid?"paid":""}">
 <button class="chk" data-t="${esc(it.id)}" role="checkbox" aria-checked="${it.paid}" aria-label="${esc(it.name)}"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
-<div class="info" data-t="${esc(it.id)}"><div class="nm">${esc(it.name)}</div><div class="meta">${it.day?"<span>Día "+esc(it.day)+"</span>":""}<span>${it.type==="variable"?"Variable":"Fijo"}</span>${st?`<span class="tag ${st[0]}">${esc(st[1])}</span>`:""}</div></div>
+<div class="info" data-t="${esc(it.id)}"><div class="nm">${esc(it.name)}</div><div class="meta">${it.day?"<span>Día "+esc(it.day)+"</span>":"<span>Sin día</span>"}${byDate?`<span class="cattag">${esc(cname(it.cat))}</span>`:""}<span>${it.type==="variable"?"Variable":"Fijo"}</span>${st?`<span class="tag ${st[0]}">${esc(st[1])}</span>`:""}</div></div>
 <div class="amt">${amt}</div>
 ${delMode?`<button class="rm" data-r="${esc(it.id)}" aria-label="Eliminar ${esc(it.name)}">Eliminar</button>`:`<button class="edit" data-e="${esc(it.id)}" aria-label="Editar ${esc(it.name)}">⋯</button>`}</li>`}).join("")+"</ul>";
   }).join("");
@@ -333,6 +342,10 @@ function sumRender(items){
 
 /* ---------- actions ---------- */
 let undoFn=null,tmr,delMode=false;
+let sortMode=(()=>{try{return localStorage.getItem(LS+"orden")||"fecha"}catch(e){return"fecha"}})();
+function paintSort(){[...$("sortby").querySelectorAll("[data-s]")].forEach(b=>b.setAttribute("aria-pressed",b.dataset.s===sortMode))}
+paintSort();
+$("sortby").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;sortMode=b.dataset.s;try{localStorage.setItem(LS+"orden",sortMode)}catch(x){}paintSort();render()});
 function toast(msg,fn){$("tmsg").textContent=msg;undoFn=fn;$("undo").hidden=!fn;$("toast").classList.add("on");clearTimeout(tmr);tmr=setTimeout(()=>$("toast").classList.remove("on"),4500)}
 $("undo").onclick=()=>{if(undoFn)undoFn();undoFn=null;$("toast").classList.remove("on")};
 function commit(){save("m"+mk(),months[mk()]);render()}
