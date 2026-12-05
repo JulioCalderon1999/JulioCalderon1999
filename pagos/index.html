@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pagos del mes</title>
+<title>Pagos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -24,8 +24,17 @@ button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 header{display:flex;align-items:center;gap:8px;margin-bottom:18px}
 h1{font-size:clamp(32px,7vw,46px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance;flex:1}
-.nav{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);font-size:20px;display:grid;place-items:center}
-.today{border:0;background:none;color:var(--teal);font-weight:700;padding:10px 4px;min-height:44px}
+.cfg{min-height:44px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-weight:700;display:flex;align-items:center;gap:6px}
+.cfg svg{width:18px;height:18px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--card);border-radius:16px;padding:6px;margin-bottom:18px}
+.tab{border:0;background:none;border-radius:12px;padding:8px 4px;min-height:56px;display:grid;gap:0;text-align:center;line-height:1.2}
+.tab b{font-size:16px}.tab small{font-size:13px;color:var(--mute)}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg)}.tab[aria-selected=true] small{color:inherit;opacity:.8}
+.danger-box{border:1.5px solid var(--claret);border-radius:14px;padding:14px;display:grid;gap:10px}
+.danger-box h4{margin:0;color:var(--claret);font-size:16px}.danger-box p{margin:0;font-size:14px;color:var(--mute)}
+.confirm2{background:light-dark(#fbe2e8,#3a1620);border-radius:10px;padding:12px;display:grid;gap:10px}
+.confirm2 p{color:var(--ink)!important;font-weight:700}
+.btn.red{background:var(--claret);color:#fff}
 .sum{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center;background:var(--card);border-radius:18px;padding:18px 20px;margin-bottom:22px}
 .ring{width:108px;height:108px;position:relative}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
@@ -88,15 +97,14 @@ input,select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;bo
 <body>
 <div class="wrap">
   <header>
-    <button class="nav" id="prev" aria-label="Mes anterior">‹</button>
-    <h1 id="title">Pagos</h1>
-    <button class="today" id="hoy" hidden>Hoy</button>
-    <button class="nav" id="next" aria-label="Mes siguiente">›</button>
+    <h1>Pagos</h1>
+    <button class="cfg" id="cfg" aria-label="Configuración"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Configuración</button>
   </header>
+  <nav class="tabs" role="tablist" aria-label="Mes" id="tabs"></nav>
   <section class="sum" id="sum" aria-live="polite"></section>
   <div class="tools"><button class="tlink" id="delmode" hidden>Eliminar pagos</button></div>
   <main id="list"><div class="empty"><p>Cargando tus pagos…</p></div></main>
-  <p class="note" id="note">Toca el círculo para marcar un pago como hecho. Los pagos “cada mes” se copian solos al llegar un mes nuevo.</p>
+  <p class="note" id="note">Toca el círculo para marcar un pago como hecho. Los pagos “cada mes” se copian solos al llegar un mes nuevo. En “Próximo” puedes marcar lo que pagues por adelantado.</p>
 </div>
 <button class="btn fab" id="add">+ Agregar pago</button>
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="undo">Deshacer</button></div>
@@ -135,6 +143,23 @@ input,select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;bo
 </form>
 </dialog>
 
+<dialog id="dlg3">
+<form id="frm3" method="dialog">
+  <h3>Configuración</h3>
+  <div class="danger-box">
+    <h4>Borrar todo</h4>
+    <p>Elimina todos tus pagos, los pagos que se repiten cada mes y lo que marcaste en todos los meses. La app queda vacía como nueva.</p>
+    <button type="button" class="btn danger" id="rs1">Borrar todos mis datos</button>
+    <div class="confirm2" id="rs2" hidden>
+      <p>¿Seguro? Esto no se puede deshacer.</p>
+      <button type="button" class="btn red" id="rsYes">Sí, borrar todo definitivamente</button>
+      <button type="button" class="btn ghost" id="rsNo">No, conservar mis datos</button>
+    </div>
+  </div>
+  <div class="acts"><button type="button" class="btn ghost" id="cfgClose">Cerrar</button></div>
+</form>
+</dialog>
+
 <script>
 {
 const CATS=[["casa","Casa y servicios"],["subs","Suscripciones"],["otros","Otros"]];
@@ -160,8 +185,10 @@ async function load(k){
   if(store==="db"){try{const s=await ref(k).get();return s.exists?JSON.parse(JSON.stringify(s.data())):null}catch(e){return lsGet(k)}}
   return lsGet(k);
 }
+const known=new Set();
 function save(k,v){
   lsSet(k,v);
+  if(k[0]==="m"&&!known.has(k)){known.add(k);const ik=[...known].map(x=>x.slice(1));save("indice",{keys:ik})}
   if(store!=="db")return;
   const body=JSON.parse(JSON.stringify(v));
   queues[k]=(queues[k]||Promise.resolve()).then(()=>ref(k).set(body)).catch(e=>{
@@ -195,15 +222,14 @@ const val=it=>it.paid&&it.paidAmount!=null?+it.paidAmount:+it.amount||0;
 async function render(){
   const k=mk();
   let label=new Date(cur.y,cur.m,1).toLocaleDateString("es-MX",{month:"long",year:"numeric"});label=label[0].toUpperCase()+label.slice(1);
-  $("title").textContent=label;document.title="Pagos · "+label;
-  $("hoy").hidden=k===TODAY;
+  renderTabs();
   const mo=await getMonth(k);
   if(k!==mk())return;
   const L=$("list");
   $("delmode").hidden=!(mo&&mo.items.length);if(!(mo&&mo.items.length))delMode=false;
   $("delmode").textContent=delMode?"Listo":"Eliminar pagos";$("delmode").classList.toggle("on",delMode);
   if(!mo){
-    $("sum").innerHTML='<div class="figs" style="grid-column:1/-1"><div><span>Este mes</span><strong>Sin registro</strong></div></div>';
+    $("sum").innerHTML='<div class="figs" style="grid-column:1/-1"><div><span>Mes anterior</span><strong>Sin registro</strong></div></div>';
     L.innerHTML='<div class="empty"><p>No hay registro de pagos para este mes.</p><button class="btn" id="mkmonth">Crear con mis pagos de cada mes</button></div>';
     return;
   }
@@ -268,10 +294,16 @@ $("list").addEventListener("change",e=>{
   commit();
 });
 $("list").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset.amt)e.target.blur()});
+function syncFuture(t,data){
+  for(const k in months){const fm=months[k];if(!fm||k<=mk()||k<TODAY)continue;
+    const x=fm.items.find(i=>i.tid===t.id);
+    if(x){if(!x.paid&&data){Object.assign(x,data);save("m"+k,fm)}}
+    else{fm.items.push(fromTpl(t));save("m"+k,fm)}}
+}
 function loadSample(){
   plantilla.items=SAMPLE.map(([name,cat,type,amount,day])=>({id:uid(),name,cat,type,amount,day}));
   save("plantilla",plantilla);
-  const mo=months[mk()];mo.items=plantilla.items.map(fromTpl);commit();
+  const mo=months[mk()];mo.items=plantilla.items.map(fromTpl);plantilla.items.forEach(t=>syncFuture(t));commit();
   toast("Ejemplo cargado: cámbialo con ⋯ o usa “Eliminar pagos”");
 }
 
@@ -298,8 +330,8 @@ $("frm").addEventListener("submit",e=>{
   if(it)Object.assign(it,data);else{it={id:uid(),tid:null,...data,paid:false,paidAt:null,paidAmount:null};mo.items.push(it)}
   const ti=it.tid?plantilla.items.findIndex(t=>t.id===it.tid):-1;
   if(rep){
-    if(ti>=0)Object.assign(plantilla.items[ti],data);
-    else{const t={id:uid(),...data};plantilla.items.push(t);it.tid=t.id}
+    if(ti>=0){Object.assign(plantilla.items[ti],data);syncFuture(plantilla.items[ti],data)}
+    else{const t={id:uid(),...data};plantilla.items.push(t);it.tid=t.id;syncFuture(t)}
     save("plantilla",plantilla);
   }else if(ti>=0){plantilla.items.splice(ti,1);it.tid=null;save("plantilla",plantilla)}
   $("dlg").close();commit();
@@ -339,10 +371,43 @@ async function removeItem(id,future){
 }
 
 /* ---------- navigation ---------- */
-function go(d){cur.m+=d;if(cur.m<0){cur.m=11;cur.y--}if(cur.m>11){cur.m=0;cur.y++}render()}
-$("prev").onclick=()=>go(-1);$("next").onclick=()=>go(1);
-$("hoy").onclick=()=>{cur={y:now.getFullYear(),m:now.getMonth()};render()};
-document.addEventListener("keydown",e=>{if($("dlg").open||/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==="ArrowLeft")go(-1);if(e.key==="ArrowRight")go(1)});
+const base=new Date(now.getFullYear(),now.getMonth(),1);
+let off=0;
+function setOff(o){off=Math.max(-1,Math.min(1,o));const d=new Date(base.getFullYear(),base.getMonth()+off,1);cur={y:d.getFullYear(),m:d.getMonth()};delMode=false;render()}
+function renderTabs(){
+  $("tabs").innerHTML=[-1,0,1].map(o=>{
+    const d=new Date(base.getFullYear(),base.getMonth()+o,1),k=keyOf(d.getFullYear(),d.getMonth()),mo=months[k];
+    let n=d.toLocaleDateString("es-MX",{month:"long"});n=n[0].toUpperCase()+n.slice(1);
+    const sub=o===0?"Este mes":o<0?"Anterior":"Próximo";
+    const cnt=mo&&mo.items.length?` · ${mo.items.filter(i=>i.paid).length}/${mo.items.length}`:"";
+    return`<button class="tab" role="tab" data-o="${o}" aria-selected="${o===off}"><b>${n}</b><small>${sub}${cnt}</small></button>`}).join("");
+}
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-o]");if(b)setOff(+b.dataset.o)});
+document.addEventListener("keydown",e=>{if(document.querySelector("dialog[open]")||/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==="ArrowLeft")setOff(off-1);if(e.key==="ArrowRight")setOff(off+1)});
+
+/* ---------- configuración / borrar todo ---------- */
+function cfgReset(){$("rs2").hidden=true;$("rs1").hidden=false}
+$("cfg").onclick=()=>{cfgReset();$("dlg3").showModal()};
+$("cfgClose").onclick=()=>$("dlg3").close();
+$("rs1").onclick=()=>{$("rs1").hidden=true;$("rs2").hidden=false;$("rsNo").focus()};
+$("rsNo").onclick=cfgReset;
+$("rsYes").onclick=async()=>{
+  $("rsYes").disabled=true;$("rsYes").textContent="Borrando…";
+  await Promise.allSettled(Object.values(queues));
+  const idx=(await load("indice"))||{keys:[]};
+  const keys=new Set(["plantilla","indice",...(idx.keys||[]).map(k=>"m"+k),...Object.keys(months).map(k=>"m"+k)]);
+  for(let n=-24;n<=24;n++){const d=new Date(base.getFullYear(),base.getMonth()+n,1);keys.add("m"+keyOf(d.getFullYear(),d.getMonth()))}
+  try{Object.keys(localStorage).filter(k=>k.startsWith(LS)).forEach(k=>localStorage.removeItem(k))}catch(e){}
+  let failed=0;
+  if(store==="db"){
+    const ks=[...keys];
+    for(let i=0;i<ks.length;i+=6)await Promise.all(ks.slice(i,i+6).map(k=>ref(k).delete().catch(()=>{failed++})));
+  }
+  plantilla={items:[]};known.clear();for(const k in months)delete months[k];
+  $("rsYes").disabled=false;$("rsYes").textContent="Sí, borrar todo definitivamente";
+  $("dlg3").close();setOff(0);
+  toast(failed?"Se borró casi todo; algunos meses no se pudieron borrar. Inténtalo de nuevo.":"Listo: se borraron todos tus datos.");
+};
 
 /* ---------- start ---------- */
 async function start(){
@@ -355,9 +420,12 @@ async function start(){
   }catch(e){}
   plantilla=(await load("plantilla"))||{items:[]};
   if(!Array.isArray(plantilla.items))plantilla.items=[];
-  render();
+  const idx=await load("indice");if(idx&&Array.isArray(idx.keys))idx.keys.forEach(k=>known.add("m"+k));
+  setOff(0);
+  for(const o of[-1,1]){const d=new Date(base.getFullYear(),base.getMonth()+o,1);await getMonth(keyOf(d.getFullYear(),d.getMonth()))}
+  renderTabs();
 }
-const guard=setTimeout(()=>{if(!plantilla){plantilla=lsGet("plantilla")||{items:[]};store="local";render()}},10000);
+const guard=setTimeout(()=>{if(!plantilla){plantilla=lsGet("plantilla")||{items:[]};store="local";setOff(0)}},10000);
 start().finally(()=>clearTimeout(guard));
 }
 </script>
