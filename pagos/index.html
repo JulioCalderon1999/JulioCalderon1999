@@ -64,6 +64,16 @@ h1{font-size:clamp(32px,7vw,46px);line-height:1.05;margin:0;font-weight:800;text
 textarea{font:16px/1.4 ui-monospace,monospace;width:100%;min-height:90px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:10px}
 .catlist{display:grid;gap:8px}.catrow{display:flex;gap:8px;align-items:center}.catrow input{flex:1}.catrow .btn{flex:none;padding:10px 14px}
 .catrow .rmc{flex:none;min-height:44px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--claret);background:none;color:var(--claret);font-weight:700}
+.alerts{border-radius:16px;padding:14px 16px;margin-bottom:16px;background:var(--card);border:2px solid var(--amber);display:grid;gap:6px}
+.alerts[hidden]{display:none}
+.alerts.late{border-color:var(--claret)}
+.alerts h3{margin:0;font-size:17px}
+.alerts ul{background:none;border-radius:0}
+.alerts li{min-height:0;padding:3px 0;border:0;display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.alerts li b{white-space:nowrap;flex:none}.alerts li>span{flex:1}.alerts .al-late{color:var(--claret);font-weight:700}.alerts .al-soon{color:var(--amber);font-weight:700}
+.remlist{display:grid;gap:6px}
+.remrow{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px}.remrow>span{flex:1}.remrow .calbtn{flex:none}
+.calbtn{display:inline-flex;align-items:center;min-height:40px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--teal);color:var(--teal);font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap}
 .okmsg{font-size:14px;font-weight:700;color:var(--teal)}
 .sum{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center;background:var(--card);border-radius:18px;padding:18px 20px;margin-bottom:22px}
 .ring{width:108px;height:108px;position:relative}
@@ -141,6 +151,7 @@ input,select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;bo
   </header>
   <nav class="tabs" role="tablist" aria-label="Mes" id="tabs"></nav>
   <div class="away" id="away" hidden><span id="awayTxt"></span><button id="awayBack">Volver a este mes</button></div>
+  <section class="alerts" id="alerts" hidden aria-live="polite"></section>
   <section class="sum" id="sum" aria-live="polite"></section>
   <div class="tools"><div class="sortby" id="sortby" role="group" aria-label="Ordenar"><span>Ordenar:</span><button type="button" data-s="fecha">Por fecha</button><button type="button" data-s="cat">Por categoría</button></div><button class="tlink" id="delmode" hidden>Eliminar pagos</button></div>
   <main id="list"><div class="empty"><p>Cargando tus pagos…</p></div></main>
@@ -164,6 +175,7 @@ input,select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;bo
     <label><input type="radio" name="tp" value="variable"><span>Variable</span></label>
   </div>
   <label class="cb"><input type="checkbox" id="fr" checked>Se repite cada mes</label>
+  <a class="calbtn" id="gcalLink" target="_blank" rel="noopener" hidden>Recordatorio en Google Calendar</a>
   <div class="acts">
     <button type="button" class="btn danger" id="del" hidden>Eliminar</button>
     <button type="button" class="btn ghost" id="cancel">Cancelar</button>
@@ -196,6 +208,13 @@ input,select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;bo
 <dialog id="dlg3">
 <form id="frm3" method="dialog">
   <h3>Configuración</h3>
+  <div class="box">
+    <h4>Avisos</h4>
+    <p>La app te avisa arriba de la lista cuando un pago está por vencer.</p>
+    <label>Avisarme con anticipación de<select id="avisoDias"><option value="1">1 día</option><option value="2">2 días</option><option value="3">3 días</option><option value="5">5 días</option><option value="7">7 días</option></select></label>
+    <p>Para que te llegue una notificación al teléfono aunque no abras la app, agrega cada pago a Google Calendar. Se crea un recordatorio que se repite cada mes en su día de pago.</p>
+    <div class="remlist" id="remList"></div>
+  </div>
   <div class="box">
     <h4>Categorías</h4>
     <p>Cambia el nombre de una categoría escribiendo encima, o bórrala. Los pagos de una categoría borrada pasan a “Sin categoría”.</p>
@@ -278,12 +297,13 @@ async function getMonth(k){
   months[k]=d;return d;
 }
 function daysIn(y,m){return new Date(y,m+1,0).getDate()}
+const aviso=()=>Math.max(1,+(plantilla&&plantilla.aviso)||3);
 function status(it){
   if(it.paid)return["done","Pagado"+(it.paidAt?" el "+new Date(it.paidAt).toLocaleDateString("es-GT",{day:"numeric",month:"short"}):"")];
   if(!it.day)return null;
   const k=mk();if(k<TODAY)return["late","No se pagó"];if(k>TODAY)return null;
   const d=Math.min(it.day,daysIn(cur.y,cur.m)),t=now.getDate();
-  if(d<t)return["late","Vencido"];if(d===t)return["soon","Vence hoy"];if(d-t<=3)return["soon","Vence en "+(d-t)+(d-t===1?" día":" días")];
+  if(d<t)return["late","Vencido"];if(d===t)return["soon","Vence hoy"];if(d-t<=aviso())return["soon","Vence en "+(d-t)+(d-t===1?" día":" días")];
   return null;
 }
 const val=it=>it.paid&&it.paidAmount!=null?+it.paidAmount:+it.amount||0;
@@ -299,17 +319,19 @@ async function render(){
   $("delmode").hidden=!(mo&&mo.items.length);$("sortby").hidden=!(mo&&mo.items.length);if(!(mo&&mo.items.length))delMode=false;
   $("delmode").textContent=delMode?"Listo":"Eliminar pagos";$("delmode").classList.toggle("on",delMode);
   if(!mo){
+    $("alerts").hidden=true;
     $("sum").innerHTML='<div class="figs" style="grid-column:1/-1"><div><span>Mes anterior</span><strong>Sin registro</strong></div></div>';
     L.innerHTML='<div class="empty"><p>No hay registro de pagos para este mes.</p><button class="btn" id="mkmonth">Crear con mis pagos de cada mes</button></div>';
     return;
   }
   const items=mo.items;
+  if(!items.length)$("alerts").hidden=true;
   if(!items.length){
     sumRender([]);
     L.innerHTML='<div class="empty"><p>Aún no tienes pagos en este mes.</p><button class="btn" id="addfirst">Agregar mi primer pago</button>'+(plantilla.items.length?"":' <button class="btn ghost" id="sample">Usar un ejemplo</button>')+"</div>";
     return;
   }
-  sumRender(items);
+  sumRender(items);renderAlerts();
   const cl=cats(),ids=new Set(cl.map(c=>c.id)),byDate=sortMode==="fecha";
   const cname=id=>(cl.find(c=>c.id===id)||{name:"Sin categoría"}).name;
   const groups=byDate?[["__all","Por fecha de pago"]]:cl.map(c=>[c.id,c.name]);
@@ -330,6 +352,21 @@ async function render(){
 <div class="amt">${amt}</div>
 ${delMode?`<button class="rm" data-r="${esc(it.id)}" aria-label="Eliminar ${esc(it.name)}">Eliminar</button>`:`<button class="edit" data-e="${esc(it.id)}" aria-label="Editar ${esc(it.name)}">⋯</button>`}</li>`}).join("")+"</ul>";
   }).join("");
+}
+function renderAlerts(){
+  const A=$("alerts");
+  if(mk()!==TODAY){A.hidden=true;return}
+  const t=now.getDate(),dim=daysIn(now.getFullYear(),now.getMonth()),N=aviso(),list=[];
+  for(const it of months[TODAY].items){if(it.paid||!it.day)continue;const d=Math.min(it.day,dim);if(d-t<=N)list.push([it,d-t])}
+  const nd=new Date(now.getFullYear(),now.getMonth()+1,1),nk=keyOf(nd.getFullYear(),nd.getMonth()),nm=months[nk];
+  if(nm)for(const it of nm.items){if(it.paid||!it.day)continue;const left=dim-t+Math.min(it.day,daysIn(nd.getFullYear(),nd.getMonth()));if(left<=N)list.push([it,left,true])}
+  if(!list.length){A.hidden=true;return}
+  list.sort((a,b)=>a[1]-b[1]);
+  const late=list.some(x=>x[1]<0);
+  const when=n=>n<0?`Vencido hace ${-n} día${n===-1?"":"s"}`:n===0?"Vence hoy":n===1?"Vence mañana":`Vence en ${n} días`;
+  A.className="alerts"+(late?" late":"");
+  A.innerHTML=`<h3>${late?"Tienes pagos vencidos":"Pagos por vencer"}</h3><ul>`+list.map(([it,n,next])=>`<li><span>${esc(it.name)}${next?" (próximo mes)":""} · <span class="${n<0?"al-late":"al-soon"}">${when(n)}</span></span><b>${money(val(it))}</b></li>`).join("")+"</ul>";
+  A.hidden=false;
 }
 function sumRender(items){
   const tot=items.reduce((s,i)=>s+val(i),0),paid=items.filter(i=>i.paid).reduce((s,i)=>s+val(i),0);
@@ -386,6 +423,29 @@ function loadSample(){
   toast("Ejemplo cargado: cámbialo con ⋯ o usa “Eliminar pagos”");
 }
 
+/* ---------- Google Calendar ---------- */
+function gcalUrl(name,day,amount,variable){
+  day=parseInt(day);if(!day||day<1||day>31)return null;
+  let y=now.getFullYear(),m=now.getMonth();
+  if(Math.min(day,daysIn(y,m))<now.getDate()){m++;if(m>11){m=0;y++}}
+  const s=new Date(y,m,Math.min(day,daysIn(y,m))),e=new Date(s.getFullYear(),s.getMonth(),s.getDate()+1);
+  const f=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0");
+  const rr=day>28?"RRULE:FREQ=MONTHLY;BYMONTHDAY=-1":"RRULE:FREQ=MONTHLY;BYMONTHDAY="+day;
+  const q=new URLSearchParams({action:"TEMPLATE",text:"Pagar: "+name,dates:f(s)+"/"+f(e),recur:rr,details:"Monto"+(variable?" aproximado":"")+": "+money(amount)+(day>28?" (se agenda el último día del mes)":"")+"\nCreado desde la app Pagos."});
+  return "https://calendar.google.com/calendar/render?"+q.toString();
+}
+function paintGcal(){
+  const u=gcalUrl($("fn").value.trim()||"pago",$("fd").value,+$("fa").value||0,document.querySelector("input[name=tp]:checked").value==="variable");
+  $("gcalLink").hidden=!u||!$("fn").value.trim();if(u)$("gcalLink").href=u;
+}
+["fn","fd","fa"].forEach(id=>$(id).addEventListener("input",paintGcal));
+document.querySelectorAll("input[name=tp]").forEach(x=>x.addEventListener("change",paintGcal));
+function renderRemList(){
+  const ts=plantilla.items.filter(t=>t.day).sort((a,b)=>a.day-b.day);
+  $("remList").innerHTML=ts.length?ts.map(t=>`<div class="remrow"><span>${esc(t.name)} · día ${esc(t.day)}</span><a class="calbtn" target="_blank" rel="noopener" href="${esc(gcalUrl(t.name,t.day,t.amount,t.type==="variable"))}">Agregar a Calendar</a></div>`).join(""):'<p>Cuando tengas pagos que se repiten cada mes con día de pago, aparecerán aquí.</p>';
+}
+$("avisoDias").addEventListener("change",()=>{plantilla.aviso=+$("avisoDias").value;save("plantilla",plantilla);render();$("xmsg").textContent="Avisos actualizados."});
+
 /* ---------- dialog ---------- */
 let editing=null;
 function fillCats(sel){
@@ -403,6 +463,7 @@ function openDlg(id){
   document.querySelector(`input[name=tp][value=${it&&it.type==="variable"?"variable":"fijo"}]`).checked=true;
   $("fr").checked=it?!!(it.tid&&plantilla.items.some(t=>t.id===it.tid)):true;
   $("del").hidden=!it;
+  paintGcal();
   $("dlg").showModal();if(!it)setTimeout(()=>$("fn").focus(),30);else $("dlg").focus();
 }
 $("cancel").onclick=()=>$("dlg").close();
@@ -533,7 +594,7 @@ $("imp").onclick=async()=>{
   let d;try{d=JSON.parse($("impTxt").value.trim())}catch(e){d=null}
   if(!d||d.app!=="pagos"||!d.docs||!d.docs.plantilla){$("xmsg").textContent="Esos datos no son válidos. Copia de nuevo desde la otra app.";return}
   const docs=d.docs;
-  plantilla={items:Array.isArray(docs.plantilla.items)?docs.plantilla.items:[],cats:Array.isArray(docs.plantilla.cats)?docs.plantilla.cats:undefined};save("plantilla",plantilla);
+  plantilla={items:Array.isArray(docs.plantilla.items)?docs.plantilla.items:[],cats:Array.isArray(docs.plantilla.cats)?docs.plantilla.cats:undefined,aviso:+docs.plantilla.aviso||undefined};save("plantilla",plantilla);
   for(const k in months)delete months[k];
   for(const k in docs){if(/^m\d{4}-\d{2}$/.test(k)&&docs[k]&&Array.isArray(docs[k].items)){months[k.slice(1)]=docs[k];save(k,docs[k])}}
   $("impTxt").value="";$("xmsg").textContent="Listo, tus datos se importaron.";
@@ -563,7 +624,7 @@ $("catAdd").onclick=()=>{
 };
 $("catNew").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("catAdd").click()}});
 function cfgReset(){$("rs2").hidden=true;$("rs1").hidden=false}
-$("cfg").onclick=()=>{cfgReset();renderCatList();$("xmsg").textContent="";$("dlg3").showModal()};
+$("cfg").onclick=()=>{cfgReset();renderCatList();renderRemList();$("avisoDias").value=String(aviso());$("xmsg").textContent="";$("dlg3").showModal()};
 $("cfgClose").onclick=()=>$("dlg3").close();
 $("rs1").onclick=()=>{$("rs1").hidden=true;$("rs2").hidden=false;$("rsNo").focus()};
 $("rsNo").onclick=cfgReset;
