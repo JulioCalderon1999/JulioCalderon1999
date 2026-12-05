@@ -148,7 +148,7 @@ input,select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;bo
   <h3 id="dt">Nuevo pago</h3>
   <label>Nombre<input id="fn" required maxlength="60" placeholder="Ej. Luz, Netflix, Renta"></label>
   <div class="row2">
-    <label>Monto (MXN)<input id="fa" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></label>
+    <label>Monto (Q)<input id="fa" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></label>
     <label>Día de pago<input id="fd" type="number" inputmode="numeric" min="1" max="31" placeholder="1–31"></label>
   </div>
   <label>Categoría<select id="fc"></select></label>
@@ -230,7 +230,7 @@ function setCats(list){plantilla.cats=list;save("plantilla",plantilla)}
 const SAMPLE=[["Pago de la casa","casa","fijo",12000,1],["Agua","casa","variable",350,10],["Luz","casa","variable",800,15],["Teléfono e internet","casa","fijo",599,20],["Gas","casa","variable",450,25],["Netflix","subs","fijo",299,5],["Spotify","subs","fijo",129,12],["Gimnasio","otros","fijo",700,1]];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const money=n=>new Intl.NumberFormat("es-MX",{style:"currency",currency:"MXN",maximumFractionDigits:2}).format(+n||0);
+const money=n=>new Intl.NumberFormat("es-GT",{style:"currency",currency:"GTQ",maximumFractionDigits:2}).format(+n||0);
 const uid=()=>Math.random().toString(36).slice(2,10);
 const now=new Date();
 const keyOf=(y,m)=>y+"-"+String(m+1).padStart(2,"0");
@@ -273,7 +273,7 @@ async function getMonth(k){
 }
 function daysIn(y,m){return new Date(y,m+1,0).getDate()}
 function status(it){
-  if(it.paid)return["done","Pagado"+(it.paidAt?" el "+new Date(it.paidAt).toLocaleDateString("es-MX",{day:"numeric",month:"short"}):"")];
+  if(it.paid)return["done","Pagado"+(it.paidAt?" el "+new Date(it.paidAt).toLocaleDateString("es-GT",{day:"numeric",month:"short"}):"")];
   if(!it.day)return null;
   const k=mk();if(k<TODAY)return["late","No se pagó"];if(k>TODAY)return null;
   const d=Math.min(it.day,daysIn(cur.y,cur.m)),t=now.getDate();
@@ -285,7 +285,7 @@ const val=it=>it.paid&&it.paidAmount!=null?+it.paidAmount:+it.amount||0;
 /* ---------- render ---------- */
 async function render(){
   const k=mk();
-  let label=new Date(cur.y,cur.m,1).toLocaleDateString("es-MX",{month:"long",year:"numeric"});label=label[0].toUpperCase()+label.slice(1);
+  let label=new Date(cur.y,cur.m,1).toLocaleDateString("es-GT",{month:"long",year:"numeric"});label=label[0].toUpperCase()+label.slice(1);
   renderTabs();
   const mo=await getMonth(k);
   if(k!==mk())return;
@@ -458,12 +458,12 @@ function renderTabs(){
   if(away)$("awayTxt").textContent="Viendo "+mname(cur.y,cur.m,true);
   $("tabs").innerHTML=[-1,0,1].map(o=>{
     const d=new Date(base.getFullYear(),base.getMonth()+o,1),k=keyOf(d.getFullYear(),d.getMonth()),mo=months[k];
-    let n=d.toLocaleDateString("es-MX",{month:"long"});n=n[0].toUpperCase()+n.slice(1);
+    let n=d.toLocaleDateString("es-GT",{month:"long"});n=n[0].toUpperCase()+n.slice(1);
     const sub=o===0?"Este mes":o<0?"Anterior":"Próximo";
     const cnt=mo&&mo.items.length?` · ${mo.items.filter(i=>i.paid).length}/${mo.items.length}`:"";
     return`<button class="tab" role="tab" data-o="${o}" aria-selected="${o===off}"><b>${n}</b><small>${sub}${cnt}</small></button>`}).join("");
 }
-function mname(y,m,yr){let n=new Date(y,m,1).toLocaleDateString("es-MX",yr?{month:"long",year:"numeric"}:{month:"long"});return n[0].toUpperCase()+n.slice(1)}
+function mname(y,m,yr){let n=new Date(y,m,1).toLocaleDateString("es-GT",yr?{month:"long",year:"numeric"}:{month:"long"});return n[0].toUpperCase()+n.slice(1)}
 $("awayBack").onclick=()=>setOff(0);
 
 /* ---------- historial ---------- */
