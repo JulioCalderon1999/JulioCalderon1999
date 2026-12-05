@@ -29,8 +29,28 @@ button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 header{display:flex;align-items:center;gap:8px;margin-bottom:18px}
 h1{font-size:clamp(32px,7vw,46px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance;flex:1}
+.hbtns{display:flex;gap:6px;flex:none}
 .cfg{min-height:44px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-weight:700;display:flex;align-items:center;gap:6px}
-.cfg svg{width:18px;height:18px}
+.cfg svg{width:18px;height:18px;flex:none}
+@media(max-width:440px){.cfg{padding:8px 10px;font-size:14px;gap:5px}.cfg svg{width:16px;height:16px}}
+@media(max-width:360px){.cfg span{display:none}}
+.away[hidden]{display:none}
+.away{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 14px;margin:-6px 0 16px;font-weight:700}
+.away button{background:var(--bg);color:var(--ink);border:0;border-radius:999px;min-height:40px;padding:6px 14px;font-weight:700;white-space:nowrap}
+#dlg4{width:min(560px,96vw)}
+.years{display:flex;gap:6px;flex-wrap:wrap}
+.years button{min-height:40px;padding:6px 16px;border-radius:999px;border:1.5px solid var(--line);background:none;font-weight:700}
+.years button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hm{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:6px}
+.hm.bad{border-color:var(--claret)}
+.hm-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.hm-top b{font-size:17px}
+.hm-st{font-size:14px;font-weight:700;color:var(--teal)}.hm.bad .hm-st{color:var(--claret)}
+.hm-sub{font-size:13px;color:var(--mute)}
+.hm ul{background:none;border-radius:0}.hm li{min-height:0;padding:4px 0;border:0;font-size:14px;justify-content:space-between}
+.hm li span:last-child{font-weight:700;white-space:nowrap}
+.hm .btn{justify-self:start;min-height:40px;padding:6px 16px;font-size:14px}
+.hlist{display:grid;gap:10px}
 .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--card);border-radius:16px;padding:6px;margin-bottom:18px}
 .tab{border:0;background:none;border-radius:12px;padding:8px 4px;min-height:56px;display:grid;gap:0;text-align:center;line-height:1.2}
 .tab b{font-size:16px}.tab small{font-size:13px;color:var(--mute)}
@@ -107,9 +127,11 @@ input,select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;bo
 <div class="wrap">
   <header>
     <h1>Pagos</h1>
-    <button class="cfg" id="cfg" aria-label="Configuración"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Configuración</button>
+    <div class="hbtns"><button class="cfg" id="hist" aria-label="Historial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg><span>Historial</span></button>
+    <button class="cfg" id="cfg" aria-label="Configuración"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Configuración</span></button></div>
   </header>
   <nav class="tabs" role="tablist" aria-label="Mes" id="tabs"></nav>
+  <div class="away" id="away" hidden><span id="awayTxt"></span><button id="awayBack">Volver a este mes</button></div>
   <section class="sum" id="sum" aria-live="polite"></section>
   <div class="tools"><button class="tlink" id="delmode" hidden>Eliminar pagos</button></div>
   <main id="list"><div class="empty"><p>Cargando tus pagos…</p></div></main>
@@ -149,6 +171,15 @@ input,select{font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;bo
     <button type="button" class="btn danger" id="rmAll">De este mes y los siguientes</button>
     <button type="button" class="btn ghost" id="rmNo">Cancelar</button>
   </div>
+</form>
+</dialog>
+
+<dialog id="dlg4">
+<form method="dialog" id="frm4">
+  <h3>Historial</h3>
+  <div class="years" id="years" role="group" aria-label="Año"></div>
+  <div class="hlist" id="hlist"><p class="hm-sub">Cargando…</p></div>
+  <div class="acts"><button type="button" class="btn ghost" id="histClose">Cerrar</button></div>
 </form>
 </dialog>
 
@@ -390,8 +421,10 @@ async function removeItem(id,future){
 /* ---------- navigation ---------- */
 const base=new Date(now.getFullYear(),now.getMonth(),1);
 let off=0;
-function setOff(o){off=Math.max(-1,Math.min(1,o));const d=new Date(base.getFullYear(),base.getMonth()+off,1);cur={y:d.getFullYear(),m:d.getMonth()};delMode=false;render()}
+function setOff(o,free){off=free?o:Math.max(-1,Math.min(1,o));const d=new Date(base.getFullYear(),base.getMonth()+off,1);cur={y:d.getFullYear(),m:d.getMonth()};delMode=false;render()}
 function renderTabs(){
+  const away=off<-1||off>1;$("away").hidden=!away;
+  if(away)$("awayTxt").textContent="Viendo "+mname(cur.y,cur.m,true);
   $("tabs").innerHTML=[-1,0,1].map(o=>{
     const d=new Date(base.getFullYear(),base.getMonth()+o,1),k=keyOf(d.getFullYear(),d.getMonth()),mo=months[k];
     let n=d.toLocaleDateString("es-MX",{month:"long"});n=n[0].toUpperCase()+n.slice(1);
@@ -399,6 +432,42 @@ function renderTabs(){
     const cnt=mo&&mo.items.length?` · ${mo.items.filter(i=>i.paid).length}/${mo.items.length}`:"";
     return`<button class="tab" role="tab" data-o="${o}" aria-selected="${o===off}"><b>${n}</b><small>${sub}${cnt}</small></button>`}).join("");
 }
+function mname(y,m,yr){let n=new Date(y,m,1).toLocaleDateString("es-MX",yr?{month:"long",year:"numeric"}:{month:"long"});return n[0].toUpperCase()+n.slice(1)}
+$("awayBack").onclick=()=>setOff(0);
+
+/* ---------- historial ---------- */
+let hYear=null,hData=null;
+async function openHist(){
+  $("hlist").innerHTML='<p class="hm-sub">Cargando…</p>';$("years").innerHTML="";$("dlg4").showModal();
+  const ks=new Set([...known].map(k=>k.slice(1)),...Object.keys(months));
+  for(let n=-12;n<=1;n++){const d=new Date(base.getFullYear(),base.getMonth()+n,1);ks.add(keyOf(d.getFullYear(),d.getMonth()))}
+  hData={};
+  await Promise.all([...ks].map(async k=>{const m=months[k]||await load("m"+k);if(m&&Array.isArray(m.items)){months[k]=m;hData[k]=m}}));
+  const years=[...new Set(Object.keys(hData).map(k=>+k.slice(0,4)))].sort((a,b)=>b-a);
+  if(!years.length){$("hlist").innerHTML='<p class="hm-sub">Todavía no hay meses registrados.</p>';return}
+  if(!years.includes(hYear))hYear=years.includes(now.getFullYear())?now.getFullYear():years[0];
+  $("years").innerHTML=years.map(y=>`<button type="button" data-y="${y}" aria-pressed="${y===hYear}">${y}</button>`).join("");
+  renderHist();
+}
+function renderHist(){
+  [...$("years").children].forEach(b=>b.setAttribute("aria-pressed",+b.dataset.y===hYear));
+  const ks=Object.keys(hData).filter(k=>+k.slice(0,4)===hYear).sort().reverse();
+  $("hlist").innerHTML=ks.map(k=>{
+    const mo=hData[k],it=mo.items,y=+k.slice(0,4),m=+k.slice(5)-1;
+    const pend=it.filter(i=>!i.paid),tot=it.reduce((s,i)=>s+val(i),0),pt=pend.reduce((s,i)=>s+val(i),0);
+    const fut=k>TODAY,bad=pend.length&&!fut;
+    const st=!it.length?"Sin pagos":!pend.length?"Todo pagado ✓":fut?`${pend.length} por pagar`:k===TODAY?`${pend.length} pendiente${pend.length>1?"s":""} · ${money(pt)}`:`Quedó pendiente: ${money(pt)}`;
+    return`<div class="hm ${bad?"bad":""}"><div class="hm-top"><b>${mname(y,m)}${k===TODAY?" (este mes)":""}</b><span class="hm-st">${esc(st)}</span></div>
+<div class="hm-sub">${it.length-pend.length} de ${it.length} pagados · Total ${money(tot)}</div>
+${pend.length&&!fut?`<ul>${pend.map(i=>`<li><span>${esc(i.name)}</span><span>${money(val(i))}</span></li>`).join("")}</ul>`:""}
+<button type="button" class="btn ghost" data-go="${k}">Ver ${mname(y,m)}</button></div>`}).join("")||'<p class="hm-sub">No hay meses registrados en este año.</p>';
+}
+$("hist").onclick=openHist;
+$("histClose").onclick=()=>$("dlg4").close();
+$("years").addEventListener("click",e=>{const b=e.target.closest("[data-y]");if(b){hYear=+b.dataset.y;renderHist()}});
+$("hlist").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;const y=+b.dataset.go.slice(0,4),m=+b.dataset.go.slice(5)-1;
+  $("dlg4").close();setOff((y-base.getFullYear())*12+(m-base.getMonth()),true);scrollTo(0,0)});
+
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-o]");if(b)setOff(+b.dataset.o)});
 document.addEventListener("keydown",e=>{if(document.querySelector("dialog[open]")||/INPUT|SELECT/.test(e.target.tagName))return;if(e.key==="ArrowLeft")setOff(off-1);if(e.key==="ArrowRight")setOff(off+1)});
 
