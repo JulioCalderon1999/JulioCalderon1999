@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pagos</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#ffe3dc" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1c1512" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#e3eaf3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1621" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,11 +15,11 @@
 /* VOICE: calm, practical household ledger — money tool, newspaper-desk clarity.
    IDEA: a monthly bill book; each payment gets a stamp when it's done.
    PICTURE: the month's progress ring + the checklist itself, large, at the top.
-   COLOUR and TYPE: pale pink ground, ink, teal for paid, claret for overdue; Libre Franklin.
+   COLOUR and TYPE: cool slate-blue ground, navy ink, green for paid, red for overdue; Libre Franklin.
    LAYOUT: month bar, summary strip, grouped checklist, add button; one column, phone-first. */
-:root{color-scheme:light dark;--bg:#ffe3dc;--card:#fff6f3;--ink:#1a1817;--mute:#6b5e59;--line:#efc9bf;--teal:#0d7680;--claret:#990f3d;--amber:#9a5b00;--warnbg:#fbe2e8}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1c1512;--card:#271d19;--ink:#f6ebe6;--mute:#b9a8a1;--line:#3b2c26;--teal:#3fb3bd;--claret:#ff6f97;--amber:#ffb547;--warnbg:#3a1620}}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--bg:#1c1512;--card:#271d19;--ink:#f6ebe6;--mute:#b9a8a1;--line:#3b2c26;--teal:#3fb3bd;--claret:#ff6f97;--amber:#ffb547;--warnbg:#3a1620}
+:root{color-scheme:light dark;--bg:#e3eaf3;--card:#f7f9fc;--ink:#0f1b2d;--mute:#526278;--line:#c5d2e3;--teal:#17804f;--claret:#b42318;--amber:#9a5b00;--warnbg:#fbe8e6}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1621;--card:#172232;--ink:#e8eef6;--mute:#9aabc0;--line:#283a52;--teal:#4cc38a;--claret:#ff7b72;--amber:#ffb547;--warnbg:#3a1d1f}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--bg:#0e1621;--card:#172232;--ink:#e8eef6;--mute:#9aabc0;--line:#283a52;--teal:#4cc38a;--claret:#ff7b72;--amber:#ffb547;--warnbg:#3a1d1f}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,-apple-system,sans-serif;overflow-x:hidden;overflow-x:clip;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 .wrap{max-width:720px;margin:0 auto;padding:clamp(16px,4vw,40px) max(4vw,14px) 120px}
